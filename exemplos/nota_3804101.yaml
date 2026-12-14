@@ -19,7 +19,7 @@ nota:
   observacoes:
     - "A atividade manual deve ser executada separadamente em cada sistema para o qual a nota é transportada."
     - "Objetivo: em 2027, CBS e IBS passam a compor os totais da nota fiscal e a contabilização em compras."
-    - "Passo opcional 4.3 do anexo (mesma chave de conta para IBS estadual e municipal: IB1M/IB2M igual a IB1S/IB2S) fica fora deste roteiro até haver decisão fiscal e contábil."
+    - "Passo opcional 4.3 do anexo (mesma chave de conta para IBS estadual e municipal) incluído como P3 por decisão do consultor em 14/12/2026. Confirmar com fiscal e contabilidade antes da aprovação."
     - "Nota principal da reforma fiscal: 3561376."
 
 sistema:
@@ -78,3 +78,20 @@ passos:
       tabela: T683S
       chave: { KVEWE: A, KAPPL: TX, KALSM: TAXBRA, STUNR: "regra: etapas de CBS e IBS" }
       esperado: { KSTAT: "" }
+
+  - id: P3
+    tipo: spro
+    acao: alterar
+    descricao: "Igualar a chave de conta de IB1M/IB2M à de IB1S/IB2S no TAXBRA (opcional na nota)"
+    transacao: OBQ3
+    caminho: [ "J1BTAX", "Condition Setup", "Calc. Procedures", "Calc. Procedures MM", "TAXBRA", "Procedures - Control Data" ]
+    objeto: TAXBRA
+    trecho_da_nota: "4.3 OPTIONAL step: The 2027 period does not require separate accounts between IBS State and IBS Municipal taxes. You can group them by using the same account key. 4.3.4 In the IB1M or IB2M line, adjust the Account Key to match the account from IB1S or IB2S."
+    observacao: "Opcional na nota; incluído por decisão do consultor. Print das linhas IB1S, IB2S, IB1M e IB2M antes e depois."
+    campos:
+      IB1M - Chave de conta: "regra: igual à chave de conta de IB1S"
+      IB2M - Chave de conta: "regra: igual à chave de conta de IB2S"
+    verificacao:
+      tabela: T683S
+      chave: { KVEWE: A, KAPPL: TX, KALSM: TAXBRA, KSCHL: "IB1M e IB2M" }
+      esperado: { KVSL1: "regra: igual ao KVSL1 de IB1S e IB2S, respectivamente" }
