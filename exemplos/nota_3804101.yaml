@@ -1,0 +1,114 @@
+# RASCUNHO - SAP Note 3804101 (CBS e IBS como impostos não estatísticos no TAXBRA/TAXBRJ)
+#
+# Montado a partir de um RESUMO de terceiro, não do texto oficial da nota:
+#   https://novaconsulting.com.br/blog/sap-note-3804101-cbs-ibs-compras-sap/
+# Tudo marcado <CONFIRMAR> precisa ser preenchido com o texto oficial (SAP for Me)
+# antes da revisão. Não execute com <CONFIRMAR> no arquivo.
+
+nota:
+  numero: "3804101"
+  titulo: "CBS e IBS como impostos não estatísticos nos esquemas TAXBRA/TAXBRJ (compras)"
+  versao: "<CONFIRMAR>"
+  componente: "<CONFIRMAR>"
+  fonte: "Resumo NOVA Consulting; conferir com o texto oficial da nota"
+  observacoes:
+    - "As atividades manuais devem ser feitas em cada sistema da landscape, segundo o resumo. Confirmar na nota se o customizing pode ser transportado."
+    - "Agrupamento de contas do IBS (mesma conta para IBS estadual e municipal) é opcional e depende de decisão fiscal e contábil. Fica fora deste roteiro."
+    - "Teste integrado com fiscal, compras, contabilidade e TI antes de produção."
+
+sistema:
+  sid: "<CONFIRMAR>"
+  mandante: "<CONFIRMAR>"
+  idioma: PT
+  request: "<CONFIRMAR>"
+
+avaliacao:
+  esquema_de_calculo: TAXBRA   # trocar para TAXBRJ se o cliente usa o esquema com jurisdição
+  pre_requisitos:
+    - "TAXBRA: SAP Note 3569061 implementada"
+    - "TAXBRJ: SAP Note 3582512 implementada"
+  status_snote_esperado: [ "não implementada", "não pode ser implementada" ]
+
+revisao:
+  revisado_por: ""
+  data: ""
+
+passos:
+  # Fluxo da nota fiscal: tirar CBS e IBS da lista de impostos estatísticos
+  - id: P1
+    tipo: sm30
+    acao: excluir
+    descricao: "Remover as entradas de CBS na visão J_1BDF_STAT_TAXV"
+    transacao: SM30
+    objeto: J_1BDF_STAT_TAXV
+    trecho_da_nota: "Remover as entradas correspondentes à CBS e ao IBS para os tipos de nota, tipos de item e tipos de imposto relevantes (resumo)."
+    observacao: "Print da visão inteira antes, para guardar o que foi removido."
+    campos:
+      CATEGORIA_NF: "<CONFIRMAR>"
+      TIPO_ITEM: "<CONFIRMAR>"
+      TIPO_IMPOSTO: "<CONFIRMAR: tipo de imposto da CBS>"
+    verificacao:
+      tabela: J_1BDF_STAT_TAXV
+      chave: { TIPO_IMPOSTO: "<CONFIRMAR: tipo de imposto da CBS>" }
+      esperado: { }
+      deve_existir: false
+
+  - id: P2
+    tipo: sm30
+    acao: excluir
+    descricao: "Remover as entradas de IBS na visão J_1BDF_STAT_TAXV"
+    transacao: SM30
+    objeto: J_1BDF_STAT_TAXV
+    trecho_da_nota: "Remover as entradas correspondentes à CBS e ao IBS (resumo)."
+    campos:
+      CATEGORIA_NF: "<CONFIRMAR>"
+      TIPO_ITEM: "<CONFIRMAR>"
+      TIPO_IMPOSTO: "<CONFIRMAR: tipos de imposto do IBS estadual e municipal>"
+    verificacao:
+      tabela: J_1BDF_STAT_TAXV
+      chave: { TIPO_IMPOSTO: "<CONFIRMAR: tipos de imposto do IBS>" }
+      esperado: { }
+      deve_existir: false
+
+  # Esquema de cálculo: desmarcar "Estatístico" nas etapas de CBS e IBS
+  - id: P3
+    tipo: spro
+    acao: alterar
+    descricao: "Desmarcar Estatístico nas etapas de CBS do esquema TAXBRA"
+    transacao: OBQ3
+    caminho:
+      - "Finanças"
+      - "Configurações globais de finanças"
+      - "Imposto sobre vendas/compras"
+      - "Configurações básicas"
+      - "Verificar esquema de cálculo"
+    objeto: TAXBRA
+    trecho_da_nota: "Na estrutura de controle do esquema, desmarcar a coluna Statistical nas etapas de CBS e IBS (resumo)."
+    campos:
+      ETAPA: "<CONFIRMAR: etapas da CBS>"
+      ESTATISTICO: ""
+    verificacao:
+      tabela: T683S
+      chave: { KVEWE: A, KAPPL: TX, KALSM: TAXBRA, STUNR: "<CONFIRMAR>" }
+      esperado: { KSTAT: "" }
+
+  - id: P4
+    tipo: spro
+    acao: alterar
+    descricao: "Desmarcar Estatístico nas etapas de IBS do esquema TAXBRA"
+    transacao: OBQ3
+    caminho:
+      - "Finanças"
+      - "Configurações globais de finanças"
+      - "Imposto sobre vendas/compras"
+      - "Configurações básicas"
+      - "Verificar esquema de cálculo"
+    objeto: TAXBRA
+    trecho_da_nota: "Desmarcar a coluna Statistical nas etapas de CBS e IBS (resumo)."
+    campos:
+      ETAPA: "<CONFIRMAR: etapas do IBS estadual e municipal>"
+      ESTATISTICO: ""
+    verificacao:
+      tabela: T683S
+      chave: { KVEWE: A, KAPPL: TX, KALSM: TAXBRA, STUNR: "<CONFIRMAR>" }
+      esperado: { KSTAT: "" }

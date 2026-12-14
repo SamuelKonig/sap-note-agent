@@ -14,6 +14,7 @@ from typing import Any
 import yaml
 
 TIPOS_SUPORTADOS = {"sm30", "spro", "se91", "report"}
+ACOES = {"incluir", "alterar", "excluir"}
 
 
 class RoteiroInvalido(ValueError):
@@ -25,6 +26,7 @@ class Verificacao:
     tabela: str
     chave: dict[str, str]
     esperado: dict[str, str]
+    deve_existir: bool = True
 
 
 @dataclass
@@ -38,6 +40,8 @@ class Passo:
     verificacao: Verificacao | None = None
     objeto: str | None = None
     caminho: list[str] = field(default_factory=list)
+    acao: str = "incluir"
+    observacao: str = ""
 
 
 @dataclass
@@ -48,6 +52,7 @@ class Roteiro:
     revisao: dict[str, str]
     passos: list[Passo]
     origem: Path | None = None
+    a_confirmar: int = 0  # quantos marcadores <CONFIRMAR> ainda há no arquivo
 
     @property
     def numero_nota(self) -> str:
@@ -74,7 +79,8 @@ def _texto(valores: dict | None) -> dict[str, str]:
 
 def carregar(caminho: str | Path) -> Roteiro:
     caminho = Path(caminho)
-    dados = yaml.safe_load(caminho.read_text(encoding="utf-8")) or {}
+    texto = caminho.read_text(encoding="utf-8")
+    dados = yaml.safe_load(texto) or {}
 
     nota = _exigir(dados, "nota", "roteiro")
     _exigir(nota, "numero", "nota")
@@ -98,6 +104,9 @@ def carregar(caminho: str | Path) -> Roteiro:
                 f"{onde}: tipo '{tipo}' não suportado no MVP "
                 f"(aceitos: {', '.join(sorted(TIPOS_SUPORTADOS))})"
             )
+        acao = str(bruto.get("acao", "incluir")).lower()
+        if acao not in ACOES:
+            raise RoteiroInvalido(f"{onde}: ação '{acao}' inválida (aceitas: {', '.join(sorted(ACOES))})")
         ver = bruto.get("verificacao")
         passos.append(
             Passo(
@@ -111,11 +120,14 @@ def carregar(caminho: str | Path) -> Roteiro:
                     tabela=str(_exigir(ver, "tabela", f"{onde}.verificacao")),
                     chave=_texto(ver.get("chave")),
                     esperado=_texto(ver.get("esperado")),
+                    deve_existir=bool(ver.get("deve_existir", True)),
                 )
                 if ver
                 else None,
                 objeto=bruto.get("objeto"),
                 caminho=[str(c) for c in bruto.get("caminho", [])],
+                acao=acao,
+                observacao=str(bruto.get("observacao", "")),
             )
         )
 
@@ -126,4 +138,7 @@ def carregar(caminho: str | Path) -> Roteiro:
         revisao=_texto(dados.get("revisao")),
         passos=passos,
         origem=caminho,
+        a_confirmar=sum(
+            linha.split("#", 1)[0].count("<CONFIRMAR") for linha in texto.splitlines()
+        ),
     )

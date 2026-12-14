@@ -79,6 +79,13 @@ def gerar_docx(ex: Execucao, destino: Path) -> Path:
     doc.add_heading("1. Avaliação do ambiente", level=1)
     doc.add_paragraph(f"Decisão: {ex.avaliacao.decisao}. {ex.avaliacao.motivo}")
     _tabela(doc, list(ex.avaliacao.detalhes.items()))
+    pre = r.avaliacao.get("pre_requisitos") or []
+    if pre:
+        doc.add_paragraph("Pré-requisitos declarados no roteiro:")
+        for item in pre:
+            doc.add_paragraph(str(item), style="List Bullet")
+    for obs in r.nota.get("observacoes") or []:
+        doc.add_paragraph(f"Observação: {obs}")
 
     # 3. Roteiro
     doc.add_heading("2. Roteiro revisado", level=1)
@@ -94,13 +101,15 @@ def gerar_docx(ex: Execucao, destino: Path) -> Path:
     por_id = {res.passo_id: res for res in ex.resultados}
     for p in r.passos:
         doc.add_heading(f"{p.id}: {p.descricao}", level=2)
-        linhas = [("Transação", p.transacao)]
+        linhas = [("Transação", p.transacao), ("Ação", p.acao)]
         if p.caminho:
             linhas.append(("Caminho", " > ".join(p.caminho)))
         if p.objeto:
             linhas.append(("Objeto", p.objeto))
         linhas.append(("Valores", ", ".join(f"{k} = {v}" for k, v in p.campos.items())))
         linhas.append(("Trecho da nota", p.trecho_da_nota))
+        if p.observacao:
+            linhas.append(("Observação", p.observacao))
         res = por_id.get(p.id)
         linhas.append(("Mensagem do sistema", res.mensagem if res else "Não executado"))
         _tabela(doc, linhas)

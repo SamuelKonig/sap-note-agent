@@ -140,6 +140,8 @@ class ExecutorSimulado:
     def verificar(self, roteiro: Roteiro, passo: Passo) -> ResultadoVerificacao:
         if not passo.verificacao:
             return ResultadoVerificacao(passo.id, True, {}, ["Passo sem critério de verificação"])
+        if not passo.verificacao.deve_existir:
+            return ResultadoVerificacao(passo.id, True, {"registro": "não encontrado (simulado)"}, [])
         lido = self._gravado.get(passo.id, {})
         divergencias = [
             f"{campo}: esperado '{valor}', lido '{lido.get(campo, '(vazio)')}'"

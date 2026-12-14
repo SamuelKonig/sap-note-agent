@@ -8,7 +8,7 @@ Desenho completo: [Agente de notas SAP com aprovação](https://claude.ai/artifa
 
 | Parte | Estado |
 | --- | --- |
-| Formato do roteiro (YAML) | Pronto, com exemplo fictício em [exemplos/](exemplos/nota_exemplo.yaml) |
+| Formato do roteiro (YAML) | Pronto, com exemplo fictício e o rascunho da nota piloto [3804101](exemplos/nota_3804101.yaml) |
 | Fluxo (avaliar, executar, verificar, documentar) | Pronto, com executor **simulado** |
 | Documento de evidência Word/PDF | Pronto |
 | Log de auditoria e pacote de aprovação | Pronto |
@@ -47,7 +47,7 @@ Testes: `pytest`.
 
 ## Fluxo
 
-1. **Roteiro**: os passos manuais da nota viram um YAML (transação, objeto ou caminho na SPRO, valores, trecho da nota, critério de verificação). Tipos aceitos no MVP: `sm30`, `spro`, `se91`, `report`.
+1. **Roteiro**: os passos manuais da nota viram um YAML (transação, objeto ou caminho na SPRO, valores, trecho da nota, critério de verificação). Tipos aceitos no MVP: `sm30`, `spro`, `se91`, `report`; ações `incluir`, `alterar`, `excluir`. Campos marcados `<CONFIRMAR>` bloqueiam a execução.
 2. **Portão 1**: sem `revisao.revisado_por` o agente não executa.
 3. **Avaliação**: release, status no SNOTE, pré-requisitos. Se a nota não se aplica, nada é executado.
 4. **Execução**: print antes, preenchimento, gravação na request, print depois. O primeiro erro para tudo.

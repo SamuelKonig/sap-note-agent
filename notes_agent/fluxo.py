@@ -59,6 +59,13 @@ def executar(
             "O roteiro não tem 'revisao.revisado_por'. Revise os passos e assine antes de executar."
         )
 
+    if roteiro.a_confirmar:
+        log.registrar("bloqueado", motivo=f"{roteiro.a_confirmar} campos <CONFIRMAR>")
+        raise RoteiroNaoRevisado(
+            f"O roteiro ainda tem {roteiro.a_confirmar} campos <CONFIRMAR>. "
+            "Preencha com o texto oficial da nota antes de executar."
+        )
+
     avaliacao = executor.avaliar(roteiro)
     log.registrar("avaliacao", decisao=avaliacao.decisao, motivo=avaliacao.motivo)
 
