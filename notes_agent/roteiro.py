@@ -1,0 +1,129 @@
+"""Roteiro: os passos manuais de uma nota SAP em formato estruturado.
+
+O roteiro é o contrato entre o que a nota pede e o que o agente executa.
+Ele é escrito (pelo agente ou pelo consultor), revisado por uma pessoa e só
+então executado.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+TIPOS_SUPORTADOS = {"sm30", "spro", "se91", "report"}
+
+
+class RoteiroInvalido(ValueError):
+    """O arquivo de roteiro não segue o formato esperado."""
+
+
+@dataclass
+class Verificacao:
+    tabela: str
+    chave: dict[str, str]
+    esperado: dict[str, str]
+
+
+@dataclass
+class Passo:
+    id: str
+    tipo: str
+    descricao: str
+    transacao: str
+    trecho_da_nota: str
+    campos: dict[str, str]
+    verificacao: Verificacao | None = None
+    objeto: str | None = None
+    caminho: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Roteiro:
+    nota: dict[str, Any]
+    sistema: dict[str, str]
+    avaliacao: dict[str, Any]
+    revisao: dict[str, str]
+    passos: list[Passo]
+    origem: Path | None = None
+
+    @property
+    def numero_nota(self) -> str:
+        return str(self.nota["numero"])
+
+    @property
+    def request(self) -> str:
+        return str(self.sistema["request"])
+
+    @property
+    def revisado(self) -> bool:
+        return bool(str(self.revisao.get("revisado_por", "")).strip())
+
+
+def _exigir(dados: dict, chave: str, onde: str) -> Any:
+    if chave not in dados or dados[chave] in (None, ""):
+        raise RoteiroInvalido(f"{onde}: campo obrigatório '{chave}' ausente")
+    return dados[chave]
+
+
+def _texto(valores: dict | None) -> dict[str, str]:
+    return {str(k): str(v) for k, v in (valores or {}).items()}
+
+
+def carregar(caminho: str | Path) -> Roteiro:
+    caminho = Path(caminho)
+    dados = yaml.safe_load(caminho.read_text(encoding="utf-8")) or {}
+
+    nota = _exigir(dados, "nota", "roteiro")
+    _exigir(nota, "numero", "nota")
+    _exigir(nota, "titulo", "nota")
+
+    sistema = _texto(_exigir(dados, "sistema", "roteiro"))
+    for chave in ("sid", "mandante", "request"):
+        _exigir(sistema, chave, "sistema")
+
+    passos: list[Passo] = []
+    ids: set[str] = set()
+    for i, bruto in enumerate(_exigir(dados, "passos", "roteiro"), start=1):
+        onde = f"passo {i}"
+        pid = str(_exigir(bruto, "id", onde))
+        if pid in ids:
+            raise RoteiroInvalido(f"{onde}: id '{pid}' repetido")
+        ids.add(pid)
+        tipo = str(_exigir(bruto, "tipo", onde)).lower()
+        if tipo not in TIPOS_SUPORTADOS:
+            raise RoteiroInvalido(
+                f"{onde}: tipo '{tipo}' não suportado no MVP "
+                f"(aceitos: {', '.join(sorted(TIPOS_SUPORTADOS))})"
+            )
+        ver = bruto.get("verificacao")
+        passos.append(
+            Passo(
+                id=pid,
+                tipo=tipo,
+                descricao=str(_exigir(bruto, "descricao", onde)),
+                transacao=str(_exigir(bruto, "transacao", onde)),
+                trecho_da_nota=str(_exigir(bruto, "trecho_da_nota", onde)),
+                campos=_texto(_exigir(bruto, "campos", onde)),
+                verificacao=Verificacao(
+                    tabela=str(_exigir(ver, "tabela", f"{onde}.verificacao")),
+                    chave=_texto(ver.get("chave")),
+                    esperado=_texto(ver.get("esperado")),
+                )
+                if ver
+                else None,
+                objeto=bruto.get("objeto"),
+                caminho=[str(c) for c in bruto.get("caminho", [])],
+            )
+        )
+
+    return Roteiro(
+        nota=nota,
+        sistema=sistema,
+        avaliacao=dados.get("avaliacao") or {},
+        revisao=_texto(dados.get("revisao")),
+        passos=passos,
+        origem=caminho,
+    )

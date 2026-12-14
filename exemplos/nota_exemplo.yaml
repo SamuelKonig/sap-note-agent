@@ -1,0 +1,67 @@
+# Roteiro de EXEMPLO, com nota, tabela e valores fictícios.
+# Serve só para testar o fluxo no modo simulado. Não aplique em sistema real.
+
+nota:
+  numero: "0000001"
+  titulo: "Exemplo fictício: novo parâmetro de imposto para pedido de compra"
+  versao: 3
+  componente: MM-PUR
+  fonte: "Texto da nota, seção 'Manual Activity' (exemplo fictício)"
+
+sistema:
+  sid: DEV
+  mandante: "100"
+  idioma: PT
+  request: DEVK900123
+
+avaliacao:
+  release_minimo: "S4CORE 106"
+  status_snote_esperado: [ "não implementada", "não pode ser implementada" ]
+  pre_requisitos: [ ]
+
+# Portão 1: o roteiro só é executado depois que alguém o revisa e assina aqui.
+revisao:
+  revisado_por: ""
+  data: ""
+
+passos:
+  - id: P1
+    tipo: sm30
+    descricao: "Incluir o código de imposto X9 na tabela de parâmetros"
+    transacao: SM30
+    objeto: ZEXEMPLO_PARAM
+    trecho_da_nota: "Maintain table ZEXEMPLO_PARAM and add an entry for tax code X9 with flag ACTIVE."
+    campos:
+      MWSKZ: X9
+      ATIVO: "X"
+    verificacao:
+      tabela: ZEXEMPLO_PARAM
+      chave: { MWSKZ: X9 }
+      esperado: { ATIVO: "X" }
+
+  - id: P2
+    tipo: spro
+    descricao: "Ativar a regra de determinação na atividade IMG"
+    transacao: SPRO
+    caminho: [ "Gestão de materiais", "Compras", "Exemplo", "Ativar regra de determinação" ]
+    trecho_da_nota: "In Customizing, activate the determination rule for purchasing documents."
+    campos:
+      REGRA_ATIVA: "X"
+    verificacao:
+      tabela: ZEXEMPLO_REGRA
+      chave: { BUKRS: "*" }
+      esperado: { REGRA_ATIVA: "X" }
+
+  - id: P3
+    tipo: se91
+    descricao: "Criar a mensagem 101 na classe ZEXEMPLO"
+    transacao: SE91
+    objeto: ZEXEMPLO
+    trecho_da_nota: "Create message 101 in message class ZEXEMPLO: 'Tax code &1 not active'."
+    campos:
+      NUMERO: "101"
+      TEXTO: "Código de imposto &1 não está ativo"
+    verificacao:
+      tabela: T100
+      chave: { SPRSL: P, ARBGB: ZEXEMPLO, MSGNR: "101" }
+      esperado: { TEXT: "Código de imposto &1 não está ativo" }
