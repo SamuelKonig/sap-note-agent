@@ -65,7 +65,7 @@ def test_tipo_nao_suportado(tmp_path):
 def test_rascunho_3804101_carrega_mas_nao_executa(tmp_path):
     r = carregar(EXEMPLO.parent / "nota_3804101.yaml")
     assert r.numero_nota == "3804101"
-    assert [p.acao for p in r.passos] == ["excluir", "excluir", "alterar", "alterar"]
+    assert [p.acao for p in r.passos] == ["excluir", "alterar"]
     assert r.a_confirmar > 0
     r.revisao["revisado_por"] = "Revisor"
     with pytest.raises(RoteiroNaoRevisado, match="CONFIRMAR"):

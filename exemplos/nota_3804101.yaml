@@ -1,24 +1,26 @@
-# RASCUNHO - SAP Note 3804101, versão 2 (06/10/2026)
+# Roteiro - SAP Note 3804101, versão 2 (06/10/2026)
 #
-# Confirmado pelo texto oficial da nota (PDF enviado pelo consultor em 14/12/2026):
-#   título, componente, versão, pré-requisitos, validade e objetos afetados
-#   (J_1BDF_STAT_TAXV e V_T683).
-# Os passos detalhados estão no ANEXO da nota "Post-Implementation steps for
-# SAP Note 3804101.pdf", ainda não lido. Os passos abaixo vêm de um resumo
-# público e os campos <CONFIRMAR> só saem com esse anexo.
-# Não execute com <CONFIRMAR> no arquivo.
+# Fontes (enviadas pelo consultor em 14/12/2026):
+#   - texto oficial da nota, versão 2
+#   - anexo "Post-Implementation Manual Steps for SAP Note 3804101", versão 1
+#
+# A nota não lista valores fixos: manda remover "todas as entradas relevantes" de
+# CBS e IBS. Por isso os passos usam REGRAS de seleção ("regra: ..."), que o agente
+# resolve lendo o sistema na avaliação e mostra no documento antes de gravar.
+# Só os dados do ambiente ficam <CONFIRMAR>.
 
 nota:
   numero: "3804101"
   titulo: "Reforma fiscal: impostos CBS e IBS não estatísticos em procedimentos fiscais TAXBRA e TAXBRJ"
   versao: 2
   componente: FI-LOC-MM-BR
-  fonte: "Texto oficial da nota (versão 2) + anexo 'Post-Implementation steps for SAP Note 3804101.pdf' <CONFIRMAR: anexo ainda não lido>"
+  fonte: "Texto oficial da nota (v2) e anexo de passos pós-implementação (v1)"
   objetos_afetados: [ J_1BDF_STAT_TAXV, V_T683 ]
   observacoes:
-    - "A nota exige executar a atividade manual separadamente em cada sistema para o qual a nota é transportada."
+    - "A atividade manual deve ser executada separadamente em cada sistema para o qual a nota é transportada."
+    - "Objetivo: em 2027, CBS e IBS passam a compor os totais da nota fiscal e a contabilização em compras."
+    - "Passo opcional 4.3 do anexo (mesma chave de conta para IBS estadual e municipal: IB1M/IB2M igual a IB1S/IB2S) fica fora deste roteiro até haver decisão fiscal e contábil."
     - "Nota principal da reforma fiscal: 3561376."
-    - "Agrupamento de contas do IBS (citado no resumo público) não aparece no texto oficial; fica fora deste roteiro."
 
 sistema:
   sid: "<CONFIRMAR>"
@@ -32,87 +34,47 @@ avaliacao:
   pre_requisitos:
     - "SAP Note 3569061 implementada (obrigatória para TAXBRA)"
   status_snote_esperado: [ "não implementada", "não pode ser implementada" ]
+  leituras:
+    - "Tipos de imposto de CBS e IBS: J_1BAJ, pelo grupo de imposto"
+    - "Entradas atuais de J_1BDF_STAT_TAXV para esses tipos de imposto"
+    - "Etapas do TAXBRA (T683S) cujas condições são de CBS ou IBS, com o flag estatístico atual"
 
 revisao:
   revisado_por: ""
   data: ""
 
 passos:
-  # Fluxo da nota fiscal: tirar CBS e IBS da lista de impostos estatísticos
   - id: P1
     tipo: sm30
     acao: excluir
-    descricao: "Remover as entradas de CBS na visão J_1BDF_STAT_TAXV"
+    descricao: "Remover de J_1BDF_STAT_TAXV todas as entradas de CBS e IBS"
     transacao: SM30
     objeto: J_1BDF_STAT_TAXV
-    trecho_da_nota: "Objeto afetado: J_1BDF_STAT_TAXV. Detalhe da alteração: <CONFIRMAR no anexo>."
-    observacao: "Print da visão inteira antes, para guardar o que foi removido."
+    trecho_da_nota: "4.1.3 For each one of the new taxes (CBS and IBS), make sure to remove all the relevant entries for the Nota Fiscal Type, Nota Fiscal Item Type and its respective Tax Type. 4.1.4 Save your entries."
+    observacao: "Print da visão inteira antes da exclusão, para registrar o que foi removido."
     campos:
-      CATEGORIA_NF: "<CONFIRMAR>"
-      TIPO_ITEM: "<CONFIRMAR>"
-      TIPO_IMPOSTO: "<CONFIRMAR: tipo de imposto da CBS>"
+      Tipo de nota fiscal: "regra: todos"
+      Tipo de item da NF: "regra: todos"
+      Tipo de imposto: "regra: tipos de imposto de CBS e IBS lidos na J_1BAJ"
     verificacao:
       tabela: J_1BDF_STAT_TAXV
-      chave: { TIPO_IMPOSTO: "<CONFIRMAR: tipo de imposto da CBS>" }
+      chave: { Tipo de imposto: "regra: tipos de imposto de CBS e IBS" }
       esperado: { }
       deve_existir: false
 
   - id: P2
-    tipo: sm30
-    acao: excluir
-    descricao: "Remover as entradas de IBS na visão J_1BDF_STAT_TAXV"
-    transacao: SM30
-    objeto: J_1BDF_STAT_TAXV
-    trecho_da_nota: "Objeto afetado: J_1BDF_STAT_TAXV. Detalhe da alteração: <CONFIRMAR no anexo>."
-    campos:
-      CATEGORIA_NF: "<CONFIRMAR>"
-      TIPO_ITEM: "<CONFIRMAR>"
-      TIPO_IMPOSTO: "<CONFIRMAR: tipos de imposto do IBS estadual e municipal>"
-    verificacao:
-      tabela: J_1BDF_STAT_TAXV
-      chave: { TIPO_IMPOSTO: "<CONFIRMAR: tipos de imposto do IBS>" }
-      esperado: { }
-      deve_existir: false
-
-  # Esquema de cálculo: desmarcar "Estatístico" nas etapas de CBS e IBS
-  - id: P3
     tipo: spro
     acao: alterar
-    descricao: "Desmarcar Estatístico nas etapas de CBS do esquema TAXBRA"
+    descricao: "Desmarcar Estatístico nas etapas de CBS e IBS do esquema TAXBRA"
     transacao: OBQ3
-    caminho:
-      - "Finanças"
-      - "Configurações globais de finanças"
-      - "Imposto sobre vendas/compras"
-      - "Configurações básicas"
-      - "Verificar esquema de cálculo"
+    caminho: [ "J1BTAX", "Condition Setup", "Calc. Procedures", "Calc. Procedures MM", "TAXBRA", "Procedures - Control Data" ]
     objeto: TAXBRA
-    trecho_da_nota: "Objeto afetado: V_T683 (esquema de cálculo). Detalhe da alteração: <CONFIRMAR no anexo>."
+    trecho_da_nota: "4.2.2 Select your relevant pricing procedure (TAXBRA or TAXBRJ). 4.2.3 In the Dialog Structure Tree, click Procedures - Control Data. 4.2.4 For the steps corresponding to the new taxes (CBS and IBS), unmark the Statistical column. 4.2.5 Save your entries."
+    observacao: "Print da estrutura de controle antes e depois, com as colunas Etapa, Tipo de condição e Estatístico visíveis."
     campos:
-      ETAPA: "<CONFIRMAR: etapas da CBS>"
-      ESTATISTICO: ""
+      Etapas: "regra: etapas cujo tipo de condição é de CBS ou IBS"
+      Estatístico: "desmarcado"
     verificacao:
       tabela: T683S
-      chave: { KVEWE: A, KAPPL: TX, KALSM: TAXBRA, STUNR: "<CONFIRMAR>" }
-      esperado: { KSTAT: "" }
-
-  - id: P4
-    tipo: spro
-    acao: alterar
-    descricao: "Desmarcar Estatístico nas etapas de IBS do esquema TAXBRA"
-    transacao: OBQ3
-    caminho:
-      - "Finanças"
-      - "Configurações globais de finanças"
-      - "Imposto sobre vendas/compras"
-      - "Configurações básicas"
-      - "Verificar esquema de cálculo"
-    objeto: TAXBRA
-    trecho_da_nota: "Objeto afetado: V_T683 (esquema de cálculo). Detalhe da alteração: <CONFIRMAR no anexo>."
-    campos:
-      ETAPA: "<CONFIRMAR: etapas do IBS estadual e municipal>"
-      ESTATISTICO: ""
-    verificacao:
-      tabela: T683S
-      chave: { KVEWE: A, KAPPL: TX, KALSM: TAXBRA, STUNR: "<CONFIRMAR>" }
+      chave: { KVEWE: A, KAPPL: TX, KALSM: TAXBRA, STUNR: "regra: etapas de CBS e IBS" }
       esperado: { KSTAT: "" }
