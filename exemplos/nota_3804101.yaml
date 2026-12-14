@@ -23,10 +23,9 @@ sistema:
   request: "<CONFIRMAR>"
 
 avaliacao:
-  esquema_de_calculo: TAXBRA   # trocar para TAXBRJ se o cliente usa o esquema com jurisdição
+  esquema_de_calculo: TAXBRA   # confirmado pelo consultor em 14/12/2026
   pre_requisitos:
-    - "TAXBRA: SAP Note 3569061 implementada"
-    - "TAXBRJ: SAP Note 3582512 implementada"
+    - "SAP Note 3569061 implementada (pré-requisito para TAXBRA)"
   status_snote_esperado: [ "não implementada", "não pode ser implementada" ]
 
 revisao:
