@@ -1,20 +1,24 @@
-# RASCUNHO - SAP Note 3804101 (CBS e IBS como impostos não estatísticos no TAXBRA/TAXBRJ)
+# RASCUNHO - SAP Note 3804101, versão 2 (06/10/2026)
 #
-# Montado a partir de um RESUMO de terceiro, não do texto oficial da nota:
-#   https://novaconsulting.com.br/blog/sap-note-3804101-cbs-ibs-compras-sap/
-# Tudo marcado <CONFIRMAR> precisa ser preenchido com o texto oficial (SAP for Me)
-# antes da revisão. Não execute com <CONFIRMAR> no arquivo.
+# Confirmado pelo texto oficial da nota (PDF enviado pelo consultor em 14/12/2026):
+#   título, componente, versão, pré-requisitos, validade e objetos afetados
+#   (J_1BDF_STAT_TAXV e V_T683).
+# Os passos detalhados estão no ANEXO da nota "Post-Implementation steps for
+# SAP Note 3804101.pdf", ainda não lido. Os passos abaixo vêm de um resumo
+# público e os campos <CONFIRMAR> só saem com esse anexo.
+# Não execute com <CONFIRMAR> no arquivo.
 
 nota:
   numero: "3804101"
-  titulo: "CBS e IBS como impostos não estatísticos nos esquemas TAXBRA/TAXBRJ (compras)"
-  versao: "<CONFIRMAR>"
-  componente: "<CONFIRMAR>"
-  fonte: "Resumo NOVA Consulting; conferir com o texto oficial da nota"
+  titulo: "Reforma fiscal: impostos CBS e IBS não estatísticos em procedimentos fiscais TAXBRA e TAXBRJ"
+  versao: 2
+  componente: FI-LOC-MM-BR
+  fonte: "Texto oficial da nota (versão 2) + anexo 'Post-Implementation steps for SAP Note 3804101.pdf' <CONFIRMAR: anexo ainda não lido>"
+  objetos_afetados: [ J_1BDF_STAT_TAXV, V_T683 ]
   observacoes:
-    - "As atividades manuais devem ser feitas em cada sistema da landscape, segundo o resumo. Confirmar na nota se o customizing pode ser transportado."
-    - "Agrupamento de contas do IBS (mesma conta para IBS estadual e municipal) é opcional e depende de decisão fiscal e contábil. Fica fora deste roteiro."
-    - "Teste integrado com fiscal, compras, contabilidade e TI antes de produção."
+    - "A nota exige executar a atividade manual separadamente em cada sistema para o qual a nota é transportada."
+    - "Nota principal da reforma fiscal: 3561376."
+    - "Agrupamento de contas do IBS (citado no resumo público) não aparece no texto oficial; fica fora deste roteiro."
 
 sistema:
   sid: "<CONFIRMAR>"
@@ -24,8 +28,9 @@ sistema:
 
 avaliacao:
   esquema_de_calculo: TAXBRA   # confirmado pelo consultor em 14/12/2026
+  validade: "SAP_APPL 606, 617, 618; S4CORE 102 a 110 (atividade manual, todos os SPs)"
   pre_requisitos:
-    - "SAP Note 3569061 implementada (pré-requisito para TAXBRA)"
+    - "SAP Note 3569061 implementada (obrigatória para TAXBRA)"
   status_snote_esperado: [ "não implementada", "não pode ser implementada" ]
 
 revisao:
@@ -40,7 +45,7 @@ passos:
     descricao: "Remover as entradas de CBS na visão J_1BDF_STAT_TAXV"
     transacao: SM30
     objeto: J_1BDF_STAT_TAXV
-    trecho_da_nota: "Remover as entradas correspondentes à CBS e ao IBS para os tipos de nota, tipos de item e tipos de imposto relevantes (resumo)."
+    trecho_da_nota: "Objeto afetado: J_1BDF_STAT_TAXV. Detalhe da alteração: <CONFIRMAR no anexo>."
     observacao: "Print da visão inteira antes, para guardar o que foi removido."
     campos:
       CATEGORIA_NF: "<CONFIRMAR>"
@@ -58,7 +63,7 @@ passos:
     descricao: "Remover as entradas de IBS na visão J_1BDF_STAT_TAXV"
     transacao: SM30
     objeto: J_1BDF_STAT_TAXV
-    trecho_da_nota: "Remover as entradas correspondentes à CBS e ao IBS (resumo)."
+    trecho_da_nota: "Objeto afetado: J_1BDF_STAT_TAXV. Detalhe da alteração: <CONFIRMAR no anexo>."
     campos:
       CATEGORIA_NF: "<CONFIRMAR>"
       TIPO_ITEM: "<CONFIRMAR>"
@@ -82,7 +87,7 @@ passos:
       - "Configurações básicas"
       - "Verificar esquema de cálculo"
     objeto: TAXBRA
-    trecho_da_nota: "Na estrutura de controle do esquema, desmarcar a coluna Statistical nas etapas de CBS e IBS (resumo)."
+    trecho_da_nota: "Objeto afetado: V_T683 (esquema de cálculo). Detalhe da alteração: <CONFIRMAR no anexo>."
     campos:
       ETAPA: "<CONFIRMAR: etapas da CBS>"
       ESTATISTICO: ""
@@ -103,7 +108,7 @@ passos:
       - "Configurações básicas"
       - "Verificar esquema de cálculo"
     objeto: TAXBRA
-    trecho_da_nota: "Desmarcar a coluna Statistical nas etapas de CBS e IBS (resumo)."
+    trecho_da_nota: "Objeto afetado: V_T683 (esquema de cálculo). Detalhe da alteração: <CONFIRMAR no anexo>."
     campos:
       ETAPA: "<CONFIRMAR: etapas do IBS estadual e municipal>"
       ESTATISTICO: ""
