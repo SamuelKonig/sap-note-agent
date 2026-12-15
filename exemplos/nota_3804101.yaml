@@ -23,8 +23,8 @@ nota:
     - "Nota principal da reforma fiscal: 3561376."
 
 sistema:
-  sid: "<CONFIRMAR>"
-  mandante: "<CONFIRMAR>"
+  sid: UMD   # DEV, confirmado em 15/12/2026
+  mandante: "100"
   idioma: PT
   request: "<CONFIRMAR>"
 
