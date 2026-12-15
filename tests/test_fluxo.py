@@ -70,3 +70,16 @@ def test_rascunho_3804101_carrega_mas_nao_executa(tmp_path):
     r.revisao["revisado_por"] = "Revisor"
     with pytest.raises(RoteiroNaoRevisado, match="CONFIRMAR"):
         executar(r, ExecutorSimulado(), tmp_path, gerar_pdf=False)
+
+
+def test_documento_de_avaliacao(tmp_path):
+    from notes_agent.avaliacao import gerar
+
+    dados = {
+        "sistema": "SBX", "mandante": "100", "release": "S4CORE 108",
+        "passos": [{"id": "P1", "situacao": "Já atende", "evidencia": "tabela vazia"}],
+        "leituras": [{"titulo": "Teste", "detalhe": "sem print"}],
+        "conclusao": "ok",
+    }
+    doc = gerar(EXEMPLO.parent / "nota_3804101.yaml", dados, tmp_path, tmp_path, pdf=False)
+    assert doc.exists() and doc.suffix == ".docx"
