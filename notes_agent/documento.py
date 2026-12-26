@@ -26,6 +26,7 @@ class Execucao:
     pendencias: list[str]
     inicio: datetime
     fim: datetime
+    ensaio: bool = False
 
     @property
     def concluida(self) -> bool:
@@ -55,7 +56,10 @@ def gerar_docx(ex: Execucao, destino: Path) -> Path:
 
     if ex.executor == "simulado":
         aviso = doc.add_paragraph()
-        run = aviso.add_run("EXECUÇÃO SIMULADA: nenhum sistema SAP foi alterado.")
+        run = aviso.add_run(
+            "EXECUÇÃO SIMULADA: nenhum sistema SAP foi alterado."
+            + (" ENSAIO: não serve para aprovação." if ex.ensaio else "")
+        )
         run.bold = True
         run.font.color.rgb = RGBColor(0xB0, 0x20, 0x20)
 
@@ -71,7 +75,7 @@ def gerar_docx(ex: Execucao, destino: Path) -> Path:
             ("Executado por", ex.executado_por),
             ("Executor", ex.executor),
             ("Início / fim", f"{ex.inicio:%d/%m/%Y %H:%M} / {ex.fim:%d/%m/%Y %H:%M}"),
-            ("Resultado", "Concluída" if ex.concluida else "Com pendências"),
+            ("Resultado", "Ensaio" if ex.ensaio else "Concluída" if ex.concluida else "Com pendências"),
         ],
     )
 
@@ -88,11 +92,13 @@ def gerar_docx(ex: Execucao, destino: Path) -> Path:
         doc.add_paragraph(f"Observação: {obs}")
 
     # 3. Roteiro
-    doc.add_heading("2. Roteiro revisado", level=1)
-    doc.add_paragraph(
+    doc.add_heading("2. Roteiro revisado" if r.revisado else "2. Roteiro (sem revisão)", level=1)
+    revisao = (
         f"Revisado por {r.revisao.get('revisado_por')} em {r.revisao.get('data', '-')}. "
-        f"Fonte: {r.nota.get('fonte', 'texto da nota')}."
+        if r.revisado
+        else "Ainda sem revisão humana. "
     )
+    doc.add_paragraph(f"{revisao}Fonte: {r.nota.get('fonte', 'texto da nota')}.")
     for p in r.passos:
         doc.add_paragraph(f"{p.id} ({p.transacao}): {p.descricao}", style="List Number")
 
@@ -136,13 +142,14 @@ def gerar_docx(ex: Execucao, destino: Path) -> Path:
     for item in ex.pendencias or ["Nenhuma."]:
         doc.add_paragraph(item, style="List Bullet")
 
-    # 7. Aprovação
-    doc.add_heading("6. Aprovação", level=1)
-    doc.add_paragraph(
-        "A aprovação é registrada no SAP (transação ZNOTE_APROVAR). A liberação da "
-        "request fica bloqueada até lá. Preenchido após a decisão:"
-    )
-    _tabela(doc, [("Aprovador", ""), ("Data", ""), ("Decisão", ""), ("Comentário", "")])
+    # 7. Aprovação (um ensaio não vai para aprovação)
+    if not ex.ensaio:
+        doc.add_heading("6. Aprovação", level=1)
+        doc.add_paragraph(
+            "A aprovação é registrada no SAP (transação ZNOTE_APROVAR). A liberação da "
+            "request fica bloqueada até lá. Preenchido após a decisão:"
+        )
+        _tabela(doc, [("Aprovador", ""), ("Data", ""), ("Decisão", ""), ("Comentário", "")])
 
     destino.parent.mkdir(parents=True, exist_ok=True)
     doc.save(destino)

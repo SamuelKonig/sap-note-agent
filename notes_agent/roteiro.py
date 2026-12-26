@@ -77,6 +77,27 @@ def _texto(valores: dict | None) -> dict[str, str]:
     return {str(k): str(v) for k, v in (valores or {}).items()}
 
 
+def campos_a_confirmar(valor: Any, onde: str = "") -> list[str]:
+    """Onde ainda há <CONFIRMAR>, por exemplo ["sistema.sid", "passos.P1.campos.MWSKZ"]."""
+    if isinstance(valor, dict):
+        itens = list(valor.items())
+    elif isinstance(valor, list):
+        itens = [(v.get("id", i) if isinstance(v, dict) else i, v) for i, v in enumerate(valor, start=1)]
+    else:
+        return [onde] if "<CONFIRMAR" in str(valor) else []
+    return [c for k, v in itens for c in campos_a_confirmar(v, f"{onde}.{k}" if onde else str(k))]
+
+
+def o_que_falta(r: "Roteiro") -> list[str]:
+    """O que ainda impede a execução de verdade, lido do arquivo do roteiro."""
+    dados = yaml.safe_load(r.origem.read_text(encoding="utf-8"))
+    faltas = [f"Preencher {c}" for c in campos_a_confirmar(dados)]
+    if not r.revisado:
+        faltas.append("Revisão do consultor (revisao.revisado_por)")
+    faltas += [f"{p.id} sem critério de verificação" for p in r.passos if p.verificacao is None]
+    return faltas
+
+
 def carregar(caminho: str | Path) -> Roteiro:
     caminho = Path(caminho)
     texto = caminho.read_text(encoding="utf-8")
